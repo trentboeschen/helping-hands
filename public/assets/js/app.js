@@ -1,5 +1,5 @@
 import { api, outbox, setPin as setApiPin, ApiError } from './api.js';
-import { celebrate, CELEBRATIONS } from './celebrate.js';
+import { celebrate, CELEBRATIONS, deviceReducesMotion } from './celebrate.js';
 
 // ================================================================ constants
 
@@ -433,6 +433,15 @@ function applyTheme(theme) {
   if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme;
   else delete document.documentElement.dataset.theme;
   try { localStorage.setItem('hh-theme', theme); } catch { /* ignore */ }
+}
+
+// ================================================================ motion
+
+/** 'auto' follows the device's Reduce Motion setting; 'on' / 'off' override it on this screen. */
+function applyMotion(choice) {
+  if (choice === 'on' || choice === 'off') document.documentElement.dataset.motion = choice;
+  else delete document.documentElement.dataset.motion;
+  try { localStorage.setItem('hh-motion', choice); } catch { /* ignore */ }
 }
 
 // ================================================================ PIN pad
@@ -905,6 +914,14 @@ function deviceView() {
       </div>
     </div>
     <div class="setting">
+      <div class="setting-text"><div class="setting-title">Motion</div><div class="setting-sub" data-motion-sub></div></div>
+      <div class="segmented" role="radiogroup">
+        <button role="radio" data-motion="auto" data-press>${icon('tablet')} Follow iPad</button>
+        <button role="radio" data-motion="on" data-press>${icon('sparkles')} On</button>
+        <button role="radio" data-motion="off" data-press>${icon('pause')} Off</button>
+      </div>
+    </div>
+    <div class="setting">
       <div class="setting-text"><div class="setting-title">Keep the screen on</div><div class="setting-sub">Stops this screen from locking while the board is open.</div></div>
       <button class="toggle" role="switch" data-awake aria-label="Keep the screen on"></button>
     </div>
@@ -922,7 +939,23 @@ function deviceView() {
     const current = document.documentElement.dataset.theme || 'auto';
     view.querySelectorAll('[data-theme]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.theme === current)));
     view.querySelector('[data-awake]').setAttribute('aria-checked', String(wakeWanted()));
+
+    const motion = document.documentElement.dataset.motion || 'auto';
+    view.querySelectorAll('button[data-motion]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.motion === motion)));
+    view.querySelector('[data-motion-sub]').textContent = {
+      auto: deviceReducesMotion()
+        ? 'The iPad’s Reduce Motion is on, so everyone gets a calm ripple. Choose On to play each person’s celebration.'
+        : 'Plays each person’s celebration. Turns calm if Reduce Motion is switched on for the iPad.',
+      on: 'Always plays each person’s celebration and all animations, even with Reduce Motion on.',
+      off: 'Calm ripples instead of celebrations, and minimal animation.',
+    }[motion];
   };
+  view.querySelectorAll('button[data-motion]').forEach((b) => b.addEventListener('click', () => {
+    applyMotion(b.dataset.motion);
+    paint();
+    const r = b.getBoundingClientRect();
+    celebrate('confetti', { x: r.left + r.width / 2, y: r.top + r.height / 2, color: '#3D8BFD' }); // preview
+  }));
   view.querySelectorAll('[data-theme]').forEach((b) => b.addEventListener('click', () => { applyTheme(b.dataset.theme); paint(); }));
   view.querySelector('[data-awake]').addEventListener('click', () => {
     const on = !wakeWanted();

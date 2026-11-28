@@ -19,7 +19,7 @@ const UI_ICONS = [
   'chevron-left', 'chevron-right', 'users-round', 'list-checks', 'lock', 'lock-open', 'delete',
   'cloud-off', 'sun-moon', 'monitor', 'party-popper', 'trophy', 'sparkles', 'rotate-ccw',
   'user-round', 'palette', 'calendar-check', 'eye', 'sun', 'moon', 'smartphone', 'house',
-  'heart', 'star', 'bubbles', 'balloon',
+  'heart', 'star', 'bubbles', 'balloon', 'tablet', 'pause',
 ];
 
 // Icons people can pick for a chore. Order = order in the picker.

@@ -34,6 +34,7 @@ To keep the database elsewhere, copy `config.example.php` to `config.php` and se
 1. Open the board in Safari, tap **Share**, then **Add to Home Screen**. It opens full-screen like an app.
 2. Tap the settings button (top right) to add people and chores.
 3. Under **This screen**, you can set a PIN so kids can't edit chores. Leave **Keep the screen on** enabled.
+   **Motion** follows the iPad's Reduce Motion setting by default. When Reduce Motion is on, everyone gets the calm ripple instead of their own celebration. Choose **On** to always play each person's celebration on this screen.
 4. For a true kiosk, turn on **Guided Access** (Settings › Accessibility › Guided Access) and triple-click to lock the iPad to the app. Set Auto-Lock to Never, or rely on Keep the screen on.
 
 ## Project layout

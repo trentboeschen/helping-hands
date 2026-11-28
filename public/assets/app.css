@@ -741,11 +741,23 @@ input { -webkit-user-select: text; user-select: text; }
   .round-btn { width: 52px; height: 52px; }
 }
 
+/* Motion follows the device's Reduce Motion setting unless this screen overrides it
+   (Manage › This screen › Motion sets data-motion="on" or "off" on <html>). */
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
+  :root:not([data-motion='on']) *,
+  :root:not([data-motion='on']) *::before,
+  :root:not([data-motion='on']) *::after {
     animation-duration: .01ms !important;
     animation-delay: 0ms !important;
     transition-duration: .15s !important;
     transition-delay: 0ms !important;
   }
+}
+:root[data-motion='off'] *,
+:root[data-motion='off'] *::before,
+:root[data-motion='off'] *::after {
+  animation-duration: .01ms !important;
+  animation-delay: 0ms !important;
+  transition-duration: .15s !important;
+  transition-delay: 0ms !important;
 }

@@ -32,7 +32,16 @@ function resize() {
 resize();
 window.addEventListener('resize', resize);
 
-const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+const deviceReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+/** True when celebrations should be calm: this screen's Motion setting, else the device's. */
+export function motionReduced() {
+  const choice = document.documentElement.dataset.motion;
+  if (choice === 'on') return false;
+  if (choice === 'off') return true;
+  return deviceReducedMotion.matches;
+}
+export const deviceReducesMotion = () => deviceReducedMotion.matches;
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const pick = (arr) => arr[(Math.random() * arr.length) | 0];
@@ -313,11 +322,12 @@ function frame(now) {
 
 export function celebrate(type, { x = W / 2, y = H / 2, color = '#4A9DFF', big = false } = {}) {
   const colors = paletteFor(color);
-  if (reducedMotion.matches) type = 'ripple';
+  const calm = motionReduced();
+  if (calm) type = 'ripple';
   (effects[type] || effects.confetti)({ x, y, colors, big });
 
   // The "all done" moment also gets a wide burst from the bottom corners.
-  if (big && !reducedMotion.matches && type !== 'balloons' && type !== 'ripple') {
+  if (big && !calm && type !== 'balloons' && type !== 'ripple') {
     setTimeout(() => {
       effects.confetti({ x: W * 0.08, y: H + 10, colors, big: false });
       effects.confetti({ x: W * 0.92, y: H + 10, colors, big: false });
