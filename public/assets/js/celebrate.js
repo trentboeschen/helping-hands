@@ -270,30 +270,55 @@ const effects = {
     }
   },
 
+  // Calm option: soft, wobbly rings that drift outward and fade.
   ripple({ x, y, colors, big }) {
-    const rings = big ? 5 : 3;
+    const rings = big ? 4 : 3;
+    const reach = big ? 230 : 46; // how far the outer edge travels
     for (let i = 0; i < rings; i++) {
+      const life = (big ? 2.8 : 2.1) + i * 0.1;
       particles.push({
-        x, y, delay: i * 0.18, color: colors[0], max: big ? 320 : 150, life: 1.3 + i * 0.18,
+        x, y, delay: i * (big ? 0.42 : 0.34), life: life + i * (big ? 0.42 : 0.34),
+        color: i % 2 ? colors[3] : colors[0],
+        lobes: 5 + i, // number of bumps around the ring
+        spin: rand(0, Math.PI * 2), spinRate: (i % 2 ? -1 : 1) * rand(0.6, 0.9),
+        reach: reach * (1 - i * 0.12), start: big ? 18 : 9,
         update() {},
         draw(p, t) {
           if (t < p.delay) return;
           const k = Math.min(1, (t - p.delay) / (p.life - p.delay));
-          const e = 1 - (1 - k) ** 3;
-          ctx.globalAlpha = (1 - k) * 0.8;
-          ctx.strokeStyle = p.color; ctx.lineWidth = 3 + (1 - k) * 5;
-          ctx.beginPath(); ctx.arc(p.x, p.y, 14 + e * p.max, 0, 6.28); ctx.stroke();
+          const grow = 1 - (1 - k) ** 2.4; // eases out: quick start, long gentle drift
+          const r = p.start + grow * p.reach;
+          const wobble = r * (big ? 0.06 : 0.09) * (1 - k * 0.6); // settles as it spreads
+          const phase = p.spin + t * p.spinRate * 2;
+          const fadeIn = Math.min(1, k * 8);
+          ctx.globalAlpha = fadeIn * (1 - k) ** 1.7 * 0.75;
+          ctx.strokeStyle = p.color;
+          ctx.lineWidth = (big ? 5 : 3.2) * (1 - k * 0.7);
+          ctx.beginPath();
+          for (let s = 0; s <= 72; s++) {
+            const a = (s / 72) * Math.PI * 2;
+            const rr = r + wobble * Math.sin(a * p.lobes + phase) + wobble * 0.5 * Math.sin(a * (p.lobes - 2) - phase * 1.3);
+            const px = p.x + Math.cos(a) * rr;
+            const py = p.y + Math.sin(a) * rr;
+            if (s === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+          }
+          ctx.closePath();
+          ctx.stroke();
         },
       });
     }
+    // A soft glow that blooms and fades behind the rings.
+    const glow = big ? 150 : 44;
     particles.push({
-      x, y, life: 0.9, color: colors[0], update() {},
+      x, y, life: big ? 1.8 : 1.3, color: colors[0], update() {},
       draw(p, t) {
         const k = t / p.life;
-        const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, 90);
-        g.addColorStop(0, p.color + '66'); g.addColorStop(1, p.color + '00');
-        ctx.globalAlpha = 1 - k; ctx.fillStyle = g;
-        ctx.beginPath(); ctx.arc(p.x, p.y, 90, 0, 6.28); ctx.fill();
+        const rr = glow * (0.5 + 0.5 * (1 - (1 - k) ** 2));
+        const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, rr);
+        g.addColorStop(0, p.color + '55'); g.addColorStop(1, p.color + '00');
+        ctx.globalAlpha = Math.min(1, k * 6) * (1 - k) ** 1.5;
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.arc(p.x, p.y, rr, 0, 6.28); ctx.fill();
       },
     });
   },
