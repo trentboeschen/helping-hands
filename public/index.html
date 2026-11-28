@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <title>Helping Hands</title>
+  <meta name="description" content="Daily chores for the whole household">
+  <meta name="theme-color" content="#EEF1F6" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#131726" media="(prefers-color-scheme: dark)">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Helping Hands">
+  <meta name="format-detection" content="telephone=no">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/app-icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="assets/icon-180.png">
+  <link rel="preload" href="assets/fonts/nunito-latin-wght.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="assets/app.css">
+  <script>
+    // Apply the saved theme before first paint so there is no flash.
+    try { const t = localStorage.getItem('hh-theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch {}
+  </script>
+</head>
+<body>
+  <div id="sprite" hidden></div>
+
+  <header class="topbar">
+    <div class="clock" aria-live="off">
+      <div class="clock-time"><span id="time">–</span><span id="ampm" class="clock-ampm"></span></div>
+      <div class="clock-date">
+        <span id="weekday" class="clock-weekday"></span>
+        <span id="monthday" class="clock-monthday"></span>
+      </div>
+    </div>
+    <div class="topbar-end">
+      <div id="offline" class="status-pill" hidden>
+        <svg class="icon"><use href="#i-cloud-off"/></svg>
+        <span>Offline. Check-offs will sync when the connection is back.</span>
+      </div>
+      <div id="summary" class="summary" aria-live="polite"></div>
+      <button id="manage" class="round-btn" data-press aria-label="Manage people and chores">
+        <svg class="icon"><use href="#i-settings-2"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main id="board" class="board" aria-label="Today's chores"></main>
+
+  <canvas id="celebrate" class="celebrate-canvas" aria-hidden="true"></canvas>
+  <div id="layer"></div>
+  <div id="toasts" class="toasts" aria-live="assertive"></div>
+
+  <script type="module" src="assets/js/app.js"></script>
+</body>
+</html>

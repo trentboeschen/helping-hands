@@ -1,0 +1,5 @@
+node_modules/
+data/*
+!data/.htaccess
+config.php
+.DS_Store

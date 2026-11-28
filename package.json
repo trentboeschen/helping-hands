@@ -1,0 +1,12 @@
+{
+  "name": "helping-hands",
+  "private": true,
+  "description": "Household chores board PWA. Dev dependencies are only used to vendor Lucide icons and the Nunito font into public/assets.",
+  "scripts": {
+    "build:assets": "node tools/build-assets.mjs"
+  },
+  "devDependencies": {
+    "lucide-static": "latest",
+    "@fontsource-variable/nunito": "latest"
+  }
+}
