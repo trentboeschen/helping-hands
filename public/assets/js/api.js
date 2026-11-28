@@ -19,6 +19,10 @@ export async function request(method, route, body) {
   const headers = { Accept: 'application/json' };
   if (body !== undefined) headers['Content-Type'] = 'application/json';
   if (pin) headers['X-Pin'] = pin;
+  // Dated history follows this device's clock, not the server's.
+  const now = new Date();
+  headers['X-Local-Date'] = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  headers['X-Tz-Offset'] = String(-now.getTimezoneOffset());
 
   let res;
   try {

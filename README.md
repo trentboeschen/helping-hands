@@ -65,18 +65,44 @@ All routes go through `api.php?r=<route>` (or `api.php/<route>` where `PATH_INFO
 | Method | Route | Body / query |
 | --- | --- | --- |
 | GET | `state` | `?date=YYYY-MM-DD&rev=N`. Returns `{unchanged: true}` if `rev` is current. |
-| POST | `complete` | `{chore_id, date, done}` |
+| POST | `complete` | `{chore_id, date, done, at?, tz_offset?}`. `at` is the ISO time of a check-off that was queued offline. |
 | POST | `people` | `{name, color, celebration}` |
 | PATCH / DELETE | `people/{id}` | any of `{name, color, celebration}` |
-| POST | `chores` | `{title, icon, days, person_ids: []}` creates one chore per person |
-| PATCH / DELETE | `chores/{id}` | any of `{title, icon, days, person_id}` |
+| POST | `chores` | `{title, icon, days, points, person_ids: []}` creates one chore per person |
+| PATCH / DELETE | `chores/{id}` | any of `{title, icon, days, points, person_id}` |
 | POST | `reorder` | `{kind: "people" \| "chores", ids: []}` |
+| POST | `rewards` | `{title, icon, cost}` |
+| PATCH / DELETE | `rewards/{id}` | any of `{title, icon, cost}` |
+| POST | `ledger` | `{person_id, kind: "redeem", reward_id}`, `{person_id, kind: "bonus", delta}` or `{person_id, kind: "adjust", delta}`, each with an optional `note` |
+| DELETE | `ledger/{id}` | removes a mistaken entry |
 | POST | `pin/verify` | `{pin}` |
 | POST | `pin` | `{new_pin}`. An empty string removes the PIN. |
 
 `days` is a weekday bitmask: Sun = 1, Mon = 2, Tue = 4 … Sat = 64. 127 is every day.
-When a PIN is set, every route that changes people, chores or the PIN needs an `X-Pin` header.
-"Today" always comes from the device's clock, so the board follows the iPad's time zone.
+When a PIN is set, every route that changes people, chores, rewards, points or the PIN needs an `X-Pin` header.
+The app sends `X-Local-Date` and `X-Tz-Offset` with every request, so "today" and all dated history follow the iPad's clock and time zone.
+DELETE on people, chores and rewards archives them instead of erasing them, so their history is kept.
+
+## Stats data
+
+The app stores everything needed for reports, streaks, history, scores and rewards, but doesn't show any of it yet.
+
+| Table | What it records |
+| --- | --- |
+| `completions` | One row per chore checked off per day. Includes who earned it, the points it was worth then, the UTC time, and the device's UTC offset (`tz_offset`, minutes east of UTC). Unchecking a chore removes its row. |
+| `chore_schedule` | Every version of who does a chore, on which days, and for how many points. Each version applies from `effective_from` until the next one. `days = 0` means the chore was retired (it is removed from the day after). |
+| `rewards` | Things points can be spent on, with a cost. |
+| `ledger` | Points that don't come from chores: `redeem` (spending on a reward, negative), `bonus` (positive) and `adjust` (either direction). |
+| `people`, `chores`, `rewards` | `archived_at` is set instead of deleting the row. `chores.points` defaults to 1. |
+
+Useful derivations:
+
+- **Balance:** `SUM(completions.points) + SUM(ledger.delta)` for a person. Redeeming a reward is refused if the balance is too low.
+- **What was due on a date:** for each chore, take the `chore_schedule` row with the latest `effective_from` on or before that date. It's due if `days & (1 << weekday)` is set (Sun = 0), and it belongs to that row's `person_id`.
+- **Streaks:** consecutive dates where everything due for a person has a completion. Skip days where nothing was due.
+- **Time-of-day patterns:** `completed_at` plus `tz_offset` gives the local time of each check-off.
+
+Databases created before this change are migrated automatically the first time the new version runs. Past check-offs are credited to the chore's current person at 1 point each.
 
 ## Changing icons
 

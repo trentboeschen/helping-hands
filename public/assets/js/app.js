@@ -358,7 +358,8 @@ function toggle(choreId, event) {
     }
   }
 
-  outbox.add({ chore_id: choreId, date: state.date, done });
+  // "at" and "tz_offset" keep the real check-off time even if it syncs later.
+  outbox.add({ chore_id: choreId, date: state.date, done, at: new Date().toISOString(), tz_offset: -new Date().getTimezoneOffset() });
   outbox.flush().then((ok) => setOffline(!ok));
 }
 

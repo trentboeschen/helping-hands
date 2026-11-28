@@ -10,7 +10,7 @@ use PDO;
  */
 final class Database
 {
-    private const SCHEMA_VERSION = 1;
+    private const SCHEMA_VERSION = 2;
 
     public static function connect(string $path): PDO
     {
@@ -75,6 +75,69 @@ final class Database
                     value TEXT NOT NULL
                 );
                 INSERT INTO meta (key, value) VALUES ('rev', '1');
+            SQL);
+        }
+        if ($version < 2) {
+            // Groundwork for reports, streaks, history and rewards.
+            //
+            // - People and chores are archived, never deleted, so their history survives.
+            // - Every completion records who earned it, its points, and when (with the
+            //   device's UTC offset), so later reassignments don't rewrite the past.
+            // - chore_schedule keeps every version of "who does it on which days", so we
+            //   can always answer "what was due for whom on date X?" (for streaks/reports).
+            // - ledger holds every non-chore points movement (spending on rewards, bonuses,
+            //   corrections). Balance = SUM(completions.points) + SUM(ledger.delta).
+            $pdo->exec(<<<SQL
+                ALTER TABLE people ADD COLUMN archived_at TEXT;
+                ALTER TABLE chores ADD COLUMN points INTEGER NOT NULL DEFAULT 1;
+                ALTER TABLE chores ADD COLUMN archived_at TEXT;
+
+                ALTER TABLE completions ADD COLUMN person_id INTEGER REFERENCES people(id);
+                ALTER TABLE completions ADD COLUMN points INTEGER NOT NULL DEFAULT 0;
+                ALTER TABLE completions ADD COLUMN tz_offset INTEGER; -- minutes east of UTC on the device
+                UPDATE completions SET
+                    person_id = (SELECT person_id FROM chores WHERE chores.id = completions.chore_id),
+                    points = 1;
+                CREATE INDEX completions_person_date ON completions(person_id, date);
+
+                CREATE TABLE chore_schedule (
+                    id             INTEGER PRIMARY KEY AUTOINCREMENT,
+                    chore_id       INTEGER NOT NULL REFERENCES chores(id),
+                    person_id      INTEGER NOT NULL REFERENCES people(id),
+                    days           INTEGER NOT NULL, -- weekday bitmask; 0 = retired from this date on
+                    points         INTEGER NOT NULL,
+                    effective_from TEXT    NOT NULL, -- YYYY-MM-DD local; applies until the next row
+                    created_at     TEXT    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                    UNIQUE (chore_id, effective_from)
+                );
+                CREATE INDEX chore_schedule_person ON chore_schedule(person_id, effective_from);
+                INSERT INTO chore_schedule (chore_id, person_id, days, points, effective_from)
+                    SELECT c.id, c.person_id, c.days, c.points,
+                           MIN(date(c.created_at), COALESCE((SELECT MIN(date) FROM completions WHERE chore_id = c.id), '9999-12-31'))
+                    FROM chores c;
+
+                CREATE TABLE rewards (
+                    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+                    title       TEXT    NOT NULL,
+                    icon        TEXT    NOT NULL DEFAULT 'gift',
+                    cost        INTEGER NOT NULL CHECK (cost > 0),
+                    sort        INTEGER NOT NULL DEFAULT 0,
+                    archived_at TEXT,
+                    created_at  TEXT    NOT NULL DEFAULT CURRENT_TIMESTAMP
+                );
+
+                CREATE TABLE ledger (
+                    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+                    person_id  INTEGER NOT NULL REFERENCES people(id),
+                    delta      INTEGER NOT NULL CHECK (delta <> 0),
+                    kind       TEXT    NOT NULL CHECK (kind IN ('redeem', 'bonus', 'adjust')),
+                    reward_id  INTEGER REFERENCES rewards(id), -- set for kind = redeem
+                    note       TEXT,
+                    date       TEXT    NOT NULL, -- YYYY-MM-DD local
+                    tz_offset  INTEGER,
+                    created_at TEXT    NOT NULL DEFAULT CURRENT_TIMESTAMP
+                );
+                CREATE INDEX ledger_person ON ledger(person_id, date);
             SQL);
         }
         $pdo->exec('PRAGMA user_version = ' . self::SCHEMA_VERSION);

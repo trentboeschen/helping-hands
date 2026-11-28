@@ -36,7 +36,7 @@ try {
     }
 
     $pin = $_SERVER['HTTP_X_PIN'] ?? null;
-    $api = new Api(Database::connect($dbPath));
+    $api = new Api(Database::connect($dbPath), $_SERVER['HTTP_X_LOCAL_DATE'] ?? null, $_SERVER['HTTP_X_TZ_OFFSET'] ?? null);
     echo json_encode($api->handle($method, (string) $route, $query, $body, $pin), JSON_UNESCAPED_UNICODE);
 } catch (HttpError $e) {
     http_response_code($e->status);
