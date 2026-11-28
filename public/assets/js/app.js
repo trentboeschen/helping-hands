@@ -21,7 +21,42 @@ const WEEKDAYS = 62;
 const WEEKENDS = 65;
 const POLL_MS = 15000;
 
-let CHORE_ICONS = ['sparkles'];
+/** [{ name, words, tags }] from assets/icons/chore-icons.json */
+let CHORE_ICONS = [{ name: 'sparkles', words: [], tags: [] }];
+
+// ================================================================ icon matching
+
+// Words that say nothing about which icon fits ("take out the trash" → "trash").
+const STOPWORDS = new Set('the and for your you our his her their with from all some get got put take out off away '
+  .concat('make do does doing done into onto this that each every day daily before after then time please').split(' '));
+
+const titleWords = (text) => [...new Set(text.toLowerCase().split(/[^a-z]+/))].filter((w) => w.length >= 3 && !STOPWORDS.has(w));
+
+/** "brush" ~ "brushing", "dish" ~ "dishes", "dog" ~ "dogs", but not "art" ~ "artist". */
+function wordsMatch(a, b) {
+  if (a === b) return true;
+  const [short, long] = a.length < b.length ? [a, b] : [b, a];
+  if (!long.startsWith(short)) return false;
+  return short.length >= 4 || long === `${short}s` || long === `${short}es`;
+}
+
+/** Chore icons that fit a title, best first. Empty when nothing matches. */
+function iconsForTitle(title) {
+  const words = titleWords(title);
+  if (!words.length) return [];
+  return CHORE_ICONS
+    .map((ic, order) => {
+      let score = 0;
+      for (const w of words) {
+        if (ic.words.some((k) => !STOPWORDS.has(k) && wordsMatch(w, k))) score += 3;
+        else if (ic.tags.some((k) => !STOPWORDS.has(k) && wordsMatch(w, k))) score += 1;
+      }
+      return { name: ic.name, score, order };
+    })
+    .filter((m) => m.score > 0)
+    .sort((a, b) => b.score - a.score || a.order - b.order)
+    .map((m) => m.name);
+}
 
 // ================================================================ state
 
@@ -751,10 +786,13 @@ function choreForm(chore) {
         <button data-preset="${WEEKENDS}" data-press>Weekends</button>
       </div>
     </div>
-    <div class="field"><span class="field-label">Icon</span>
-      <div class="icon-grid" role="radiogroup" aria-label="Icon">
-        ${CHORE_ICONS.map((n) => `<button class="icon-choice" role="radio" data-icon="${n}" aria-label="${n.replace(/-/g, ' ')}" data-press>${icon(n)}</button>`).join('')}
+    <div class="field">
+      <div class="field-head">
+        <span class="field-label">Icon</span>
+        <span class="icon-filter-note" aria-live="polite"></span>
+        <button class="link-btn" data-act="toggle-icons" data-press hidden></button>
       </div>
+      <div class="icon-grid" role="radiogroup" aria-label="Icon"></div>
     </div>
     <div class="sheet-foot">
       ${chore ? `<button class="btn btn-danger" data-act="delete" data-press>${icon('trash-2')} Delete</button>` : ''}
@@ -774,11 +812,55 @@ function choreForm(chore) {
       b.setAttribute('aria-checked', String(Boolean(draft.days & (1 << Number(b.dataset.day)))));
     });
     view.querySelectorAll('[data-preset]').forEach((b) => b.setAttribute('aria-checked', String(Number(b.dataset.preset) === draft.days)));
-    view.querySelectorAll('[data-icon]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.icon === draft.icon)));
+    view.querySelectorAll('.icon-choice').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.icon === draft.icon)));
     save.disabled = !draft.title.trim() || !draft.people.size || !draft.days;
   };
 
-  input.addEventListener('input', () => { draft.title = input.value; paint(); });
+  // ---- icon picker: narrowed to icons that fit the title, with "Show all" to undo
+  const grid = view.querySelector('.icon-grid');
+  const note = view.querySelector('.icon-filter-note');
+  const toggleBtn = view.querySelector('[data-act="toggle-icons"]');
+  let showAll = false;
+  let iconTouched = Boolean(chore); // editing keeps the chosen icon; a new chore follows its title
+  let gridKey = '';
+
+  const renderIcons = () => {
+    const matches = iconsForTitle(draft.title);
+    if (!iconTouched && matches.length) draft.icon = matches[0];
+
+    const filtering = matches.length > 0 && !showAll;
+    let names = filtering ? matches : CHORE_ICONS.map((ic) => ic.name);
+    if (filtering && !names.includes(draft.icon)) names = [draft.icon, ...names]; // keep the current pick visible
+
+    toggleBtn.hidden = matches.length === 0;
+    toggleBtn.innerHTML = showAll ? `Show matches (${matches.length})` : `${icon('list-checks')} Show all`;
+    note.textContent = filtering ? `${matches.length} ${matches.length === 1 ? 'match' : 'matches'} for “${draft.title.trim()}”` : '';
+
+    const key = names.join(',');
+    if (key !== gridKey) {
+      gridKey = key;
+      grid.innerHTML = names.map((n, i) => `<button class="icon-choice" role="radio" data-icon="${esc(n)}" style="--i:${Math.min(i, 20)}"
+        aria-label="${esc(n.replace(/-\d+$/, '').replace(/-/g, ' '))}" data-press>${icon(n)}</button>`).join('');
+    }
+    grid.querySelectorAll('.icon-choice').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.icon === draft.icon)));
+  };
+
+  grid.addEventListener('click', (e) => {
+    const b = e.target.closest('.icon-choice');
+    if (!b) return;
+    draft.icon = b.dataset.icon;
+    iconTouched = true;
+    paint();
+  });
+  toggleBtn.addEventListener('click', () => { showAll = !showAll; renderIcons(); });
+
+  let iconTimer;
+  input.addEventListener('input', () => {
+    draft.title = input.value;
+    paint();
+    clearTimeout(iconTimer);
+    iconTimer = setTimeout(renderIcons, 140);
+  });
   view.querySelectorAll('[data-person]').forEach((b) => b.addEventListener('click', () => {
     const id = Number(b.dataset.person);
     if (chore) draft.people = new Set([id]);
@@ -788,7 +870,6 @@ function choreForm(chore) {
   }));
   view.querySelectorAll('[data-day]').forEach((b) => b.addEventListener('click', () => { draft.days ^= 1 << Number(b.dataset.day); paint(); }));
   view.querySelectorAll('[data-preset]').forEach((b) => b.addEventListener('click', () => { draft.days = Number(b.dataset.preset); paint(); }));
-  view.querySelectorAll('[data-icon]').forEach((b) => b.addEventListener('click', () => { draft.icon = b.dataset.icon; paint(); }));
 
   save.addEventListener('click', () => {
     const payload = { title: draft.title, icon: draft.icon, days: draft.days };
@@ -804,6 +885,7 @@ function choreForm(chore) {
     () => { sheet?.back(); toast('Chore deleted'); },
   ));
 
+  renderIcons();
   paint();
   if (!chore) setTimeout(() => input.focus(), 450);
   return view;

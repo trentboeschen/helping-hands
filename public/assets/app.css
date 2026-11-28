@@ -505,6 +505,18 @@ input { -webkit-user-select: text; user-select: text; }
   transition: background-color .2s, color .2s, transform .35s var(--spring);
 }
 .icon-choice .icon { width: 28px; height: 28px; }
+.icon-grid .icon-choice { animation: pop-in .4s var(--spring) both; animation-delay: calc(var(--i, 0) * 14ms); }
+
+.field-head { display: flex; align-items: center; gap: 12px; min-height: 40px; }
+.icon-filter-note { flex: 1; min-width: 0; font-size: 15px; font-weight: 700; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.link-btn {
+  margin-left: auto;
+  display: inline-flex; align-items: center; gap: 8px;
+  min-height: 40px; padding: 0 16px; border-radius: 999px;
+  background: var(--surface-2); color: var(--ink);
+  font-size: 15px; font-weight: 800; white-space: nowrap;
+}
+.link-btn .icon { width: 18px; height: 18px; }
 .icon-choice[aria-checked='true'] { background: var(--ink); color: var(--bg); }
 
 .chips { display: flex; flex-wrap: wrap; gap: 10px; }

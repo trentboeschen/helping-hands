@@ -106,11 +106,13 @@ Databases created before this change are migrated automatically the first time t
 
 ## Changing icons
 
-The chore icon picker and the interface use a small Lucide sprite instead of the whole set. To add icons:
+The chore icon picker and the interface use a small Lucide sprite instead of the whole set. The picker shows the icons that match the words in a chore's title, best match first, and picks the top one for a new chore. **Show all** lists every icon. Matching uses the household words in `KEYWORDS` in `tools/build-assets.mjs` first, then Lucide's own search tags.
+
+To add icons or words:
 
 ```sh
 npm install
-# add names to UI_ICONS or CHORE_ICONS in tools/build-assets.mjs (see lucide.dev for names)
+# add names to UI_ICONS or CHORE_ICONS, and words to KEYWORDS, in tools/build-assets.mjs (see lucide.dev for names)
 npm run build:assets
 ```
 
