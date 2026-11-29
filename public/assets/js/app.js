@@ -915,7 +915,7 @@ function deviceView() {
   const theme = document.documentElement.dataset.theme || 'auto';
   const view = h(`<div>
     <div class="setting">
-      <div class="setting-text"><div class="setting-title">Appearance</div><div class="setting-sub">Auto follows the iPad’s light and dark setting.</div></div>
+      <div class="setting-text"><div class="setting-title">Appearance</div><div class="setting-sub">Auto follows the device’s light and dark setting.</div></div>
       <div class="segmented" role="radiogroup">
         <button role="radio" data-theme="auto" data-press>${icon('sun-moon')} Auto</button>
         <button role="radio" data-theme="light" data-press>${icon('sun')} Light</button>
@@ -925,7 +925,7 @@ function deviceView() {
     <div class="setting">
       <div class="setting-text"><div class="setting-title">Motion</div><div class="setting-sub" data-motion-sub></div></div>
       <div class="segmented" role="radiogroup">
-        <button role="radio" data-motion="auto" data-press>${icon('tablet')} Follow iPad</button>
+        <button role="radio" data-motion="auto" data-press>${icon('smartphone')} Follow device</button>
         <button role="radio" data-motion="on" data-press>${icon('sparkles')} On</button>
         <button role="radio" data-motion="off" data-press>${icon('pause')} Off</button>
       </div>
@@ -942,7 +942,7 @@ function deviceView() {
       <div class="setting-text"><div class="setting-title">Keep the screen on</div>
         <div class="setting-sub">${'wakeLock' in navigator
           ? 'Stops this screen from locking while the board is open.'
-          : 'This screen’s iOS version can’t keep the screen on from a web app (it needs iOS 16.4 or later). On the iPad, set Settings › Display & Brightness › Auto-Lock to Never instead.'}</div></div>
+          : 'This device’s iOS version can’t keep the screen on from a web app (it needs iOS 16.4 or later). Set the device’s Settings › Display & Brightness › Auto-Lock to Never instead.'}</div></div>
       ${'wakeLock' in navigator ? '<button class="toggle" role="switch" data-awake aria-label="Keep the screen on"></button>' : ''}
     </div>
     <div class="setting">
@@ -969,7 +969,7 @@ function deviceView() {
     }[perfAutoReason()];
     view.querySelector('[data-perf-sub]').textContent = {
       auto: perfLite() ? reason : 'Full quality now. Switches to lighter animations if celebrations stutter.',
-      lite: 'Lower-resolution celebrations with fewer particles, and no background blur. Smoothest on older iPads.',
+      lite: 'Lower-resolution celebrations with fewer particles, and no background blur. Smoothest on older devices.',
       full: 'Full-resolution celebrations and effects, even on older devices.',
     }[perf];
 
@@ -977,8 +977,8 @@ function deviceView() {
     view.querySelectorAll('button[data-motion]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.motion === motion)));
     view.querySelector('[data-motion-sub]').textContent = {
       auto: deviceReducesMotion()
-        ? 'The iPad’s Reduce Motion is on, so everyone gets a calm ripple. Choose On to play each person’s celebration.'
-        : 'Plays each person’s celebration. Turns calm if Reduce Motion is switched on for the iPad.',
+        ? 'The device’s Reduce Motion is on, so everyone gets a calm ripple. Choose On to play each person’s celebration.'
+        : 'Plays each person’s celebration. Turns calm if Reduce Motion is switched on for the device.',
       on: 'Always plays each person’s celebration and all animations, even with Reduce Motion on.',
       off: 'Calm ripples instead of celebrations, and minimal animation.',
     }[motion];
