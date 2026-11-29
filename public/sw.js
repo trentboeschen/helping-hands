@@ -3,7 +3,7 @@
 // offline wait in the page's outbox (see assets/js/api.js).
 //
 // Bump VERSION whenever you change a file in SHELL.
-const VERSION = 'hh-v6';
+const VERSION = 'hh-v7';
 const SHELL = [
   './',
   'index.html',

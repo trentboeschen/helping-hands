@@ -1,5 +1,5 @@
 import { api, outbox, setPin as setApiPin, ApiError } from './api.js';
-import { celebrate, CELEBRATIONS, deviceReducesMotion } from './celebrate.js';
+import { celebrate, CELEBRATIONS, deviceReducesMotion, perfChoice, perfAutoReason, perfLite, setPerformanceMode } from './celebrate.js';
 
 // ================================================================ constants
 
@@ -103,8 +103,17 @@ function luminance(hex) {
 function onColor(hex) {
   return 1.05 / (luminance(hex) + 0.05) >= 3 ? '#FFFFFF' : '#1D2333';
 }
+/**
+ * Per-person CSS variables. Tints are precomputed rgba values rather than
+ * color-mix(), which older iPads (iOS 15) don't support.
+ */
 function colorVars(hex) {
-  return `--c:${hex};--on-c:${onColor(hex)}`;
+  const n = parseInt(hex.slice(1), 16);
+  const r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+  const lighten = (v) => Math.round(v + (255 - v) * 0.2);
+  const light = `rgb(${lighten(r)},${lighten(g)},${lighten(b)})`;
+  return `--c:${hex};--on-c:${onColor(hex)};--c-soft:rgba(${r},${g},${b},.14);--c-softer:rgba(${r},${g},${b},.08);`
+    + `--c-ring:rgba(${r},${g},${b},.45);--c-dot:rgba(${r},${g},${b},.22);--c-light:${light}`;
 }
 
 function daysLabel(mask) {
@@ -223,8 +232,8 @@ function renderBoard({ entering = false } = {}) {
       const fresh = h(`<section class="lane" data-id="${person.id}">
         <div class="lane-head">
           ${laneLabel(person)}
-          ${WAVE}
-          <div class="lane-fill">${laneLabel(person)}</div>
+          <div class="lane-fill"><div class="lane-fill-inner">${laneLabel(person)}</div></div>
+          <div class="lane-wave-track">${WAVE}</div>
           <div class="lane-badge">${icon('trophy')}</div>
         </div>
         <div class="lane-list"></div>
@@ -320,7 +329,7 @@ function renderSummary() {
     const pr = progressOf(p.id);
     done += pr.done; total += pr.total;
     const full = pr.total > 0 && pr.done === pr.total;
-    return `<span class="summary-dot ${full ? 'is-full' : ''}" style="--c:${p.color}" title="${esc(p.name)}"></span>`;
+    return `<span class="summary-dot ${full ? 'is-full' : ''}" style="${colorVars(p.color)}" title="${esc(p.name)}"></span>`;
   }).join('');
   const text = total === 0 ? 'No chores today'
     : done === total ? 'Everything’s done today'
@@ -691,7 +700,7 @@ function personForm(person) {
   const input = view.querySelector('input');
   const save = view.querySelector('[data-act="save"]');
   const paint = () => {
-    view.setAttribute('style', `${colorVars(draft.color)};--c-soft:color-mix(in srgb, ${draft.color} 14%, var(--surface))`);
+    view.setAttribute('style', colorVars(draft.color));
     view.querySelectorAll('[data-color]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.color === draft.color)));
     view.querySelectorAll('[data-cel]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.cel === draft.celebration)));
     save.disabled = !draft.name.trim();
@@ -746,7 +755,7 @@ function choresView() {
   let n = 0;
   for (const person of state.people) {
     const chores = state.chores.filter((c) => c.person_id === person.id);
-    const group = h(`<div class="list" style="${colorVars(person.color)};--c-soft:color-mix(in srgb, ${person.color} 14%, var(--surface))">
+    const group = h(`<div class="list" style="${colorVars(person.color)}">
       <div class="list-group-title"><span class="chip-dot"></span>${esc(person.name)}</div>
     </div>`);
     if (!chores.length) group.append(h('<p class="hint" style="margin:0 0 0 28px">No chores yet</p>'));
@@ -815,7 +824,7 @@ function choreForm(chore) {
   const paint = () => {
     const firstPerson = personById([...draft.people][0]);
     const c = firstPerson?.color ?? '#687088';
-    view.setAttribute('style', `${colorVars(c)};--c-soft:color-mix(in srgb, ${c} 14%, var(--surface))`);
+    view.setAttribute('style', colorVars(c));
     view.querySelectorAll('[data-person]').forEach((b) => b.setAttribute('aria-checked', String(draft.people.has(Number(b.dataset.person)))));
     view.querySelectorAll('[data-day]').forEach((b) => {
       b.setAttribute('aria-checked', String(Boolean(draft.days & (1 << Number(b.dataset.day)))));
@@ -922,8 +931,19 @@ function deviceView() {
       </div>
     </div>
     <div class="setting">
-      <div class="setting-text"><div class="setting-title">Keep the screen on</div><div class="setting-sub">Stops this screen from locking while the board is open.</div></div>
-      <button class="toggle" role="switch" data-awake aria-label="Keep the screen on"></button>
+      <div class="setting-text"><div class="setting-title">Animation quality</div><div class="setting-sub" data-perf-sub></div></div>
+      <div class="segmented" role="radiogroup">
+        <button role="radio" data-perf="auto" data-press>${icon('gauge')} Auto</button>
+        <button role="radio" data-perf="lite" data-press>${icon('feather')} Lighter</button>
+        <button role="radio" data-perf="full" data-press>${icon('sparkles')} Full</button>
+      </div>
+    </div>
+    <div class="setting">
+      <div class="setting-text"><div class="setting-title">Keep the screen on</div>
+        <div class="setting-sub">${'wakeLock' in navigator
+          ? 'Stops this screen from locking while the board is open.'
+          : 'This screen’s iOS version can’t keep the screen on from a web app (it needs iOS 16.4 or later). On the iPad, set Settings › Display & Brightness › Auto-Lock to Never instead.'}</div></div>
+      ${'wakeLock' in navigator ? '<button class="toggle" role="switch" data-awake aria-label="Keep the screen on"></button>' : ''}
     </div>
     <div class="setting">
       <div class="setting-text"><div class="setting-title">Grown-up PIN</div>
@@ -938,7 +958,20 @@ function deviceView() {
   const paint = () => {
     const current = document.documentElement.dataset.theme || 'auto';
     view.querySelectorAll('[data-theme]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.theme === current)));
-    view.querySelector('[data-awake]').setAttribute('aria-checked', String(wakeWanted()));
+    view.querySelector('[data-awake]')?.setAttribute('aria-checked', String(wakeWanted()));
+
+    const perf = perfChoice();
+    view.querySelectorAll('button[data-perf]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.perf === perf)));
+    const reason = {
+      'older-ios': 'Using lighter animations because this screen runs iOS 15 or older.',
+      'few-cores': 'Using lighter animations because this device has a slower processor.',
+      'slow-frames': 'Using lighter animations because celebrations were stuttering here.',
+    }[perfAutoReason()];
+    view.querySelector('[data-perf-sub]').textContent = {
+      auto: perfLite() ? reason : 'Full quality now. Switches to lighter animations if celebrations stutter.',
+      lite: 'Lower-resolution celebrations with fewer particles, and no background blur. Smoothest on older iPads.',
+      full: 'Full-resolution celebrations and effects, even on older devices.',
+    }[perf];
 
     const motion = document.documentElement.dataset.motion || 'auto';
     view.querySelectorAll('button[data-motion]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.motion === motion)));
@@ -957,7 +990,13 @@ function deviceView() {
     celebrate('confetti', { x: r.left + r.width / 2, y: r.top + r.height / 2, color: '#3D8BFD' }); // preview
   }));
   view.querySelectorAll('[data-theme]').forEach((b) => b.addEventListener('click', () => { applyTheme(b.dataset.theme); paint(); }));
-  view.querySelector('[data-awake]').addEventListener('click', () => {
+  view.querySelectorAll('button[data-perf]').forEach((b) => b.addEventListener('click', () => {
+    setPerformanceMode(b.dataset.perf);
+    paint();
+    const r = b.getBoundingClientRect();
+    celebrate('confetti', { x: r.left + r.width / 2, y: r.top + r.height / 2, color: '#3D8BFD' }); // preview
+  }));
+  view.querySelector('[data-awake]')?.addEventListener('click', () => {
     const on = !wakeWanted();
     try { localStorage.setItem('hh-awake', on ? 'on' : 'off'); } catch { /* ignore */ }
     if (on) requestWakeLock(); else releaseWakeLock();

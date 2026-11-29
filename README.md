@@ -9,7 +9,8 @@ Each person gets a lane with their own color. When someone checks off a chore, t
 - **Grown-up PIN** (optional) locks changes to people and chores. Checking chores off never needs it.
 - **Works offline.** The app shell is cached. Check-offs made while the Wi-Fi is down are saved on the iPad and sent when it's back.
 - **Stays in sync.** Several screens (an iPad on the wall, a phone) can share one board. Each one checks for changes every 15 seconds.
-- **Keeps the screen on** while the board is open (Screen Wake Lock), and follows the iPad's light or dark setting.
+- **Keeps the screen on** while the board is open (Screen Wake Lock, iOS 16.4+), and follows the iPad's light or dark setting.
+- **Runs on older iPads.** Tested against iOS 15 (iPad Air 2) requirements. On iOS 15 or older, or when celebrations stutter, **Auto** animation quality draws celebrations at 1× resolution with fewer particles and skips the background blur. You can override this under This screen › Animation quality.
 
 No build step and no frameworks: plain PHP 8.1+ with SQLite, and vanilla JavaScript modules. Lucide icons and the Nunito font are hosted locally in `public/assets`, so nothing loads from a CDN.
 
@@ -35,7 +36,8 @@ To keep the database elsewhere, copy `config.example.php` to `config.php` and se
 2. Tap the settings button (top right) to add people and chores.
 3. Under **This screen**, you can set a PIN so kids can't edit chores. Leave **Keep the screen on** enabled.
    **Motion** follows the iPad's Reduce Motion setting by default. When Reduce Motion is on, everyone gets the calm ripple instead of their own celebration. Choose **On** to always play each person's celebration on this screen.
-4. For a true kiosk, turn on **Guided Access** (Settings › Accessibility › Guided Access) and triple-click to lock the iPad to the app. Set Auto-Lock to Never, or rely on Keep the screen on.
+4. On iOS 15 and older (e.g. iPad Air 2), web apps can't keep the screen awake, so set Settings › Display & Brightness › Auto-Lock to **Never**.
+5. For a true kiosk, turn on **Guided Access** (Settings › Accessibility › Guided Access) and triple-click to lock the iPad to the app. Set Auto-Lock to Never, or rely on Keep the screen on.
 
 ## Project layout
 
