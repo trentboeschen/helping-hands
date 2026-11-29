@@ -928,7 +928,7 @@ function deviceView() {
     <div class="setting">
       <div class="setting-text"><div class="setting-title">Grown-up PIN</div>
         <div class="setting-sub">${state.hasPin ? 'A PIN is needed to change people and chores. Checking chores off never needs one.' : 'Anyone can change people and chores. Add a PIN to lock that.'}</div></div>
-      <div style="display:flex;gap:10px">
+      <div class="setting-actions">
         ${state.hasPin ? `<button class="btn btn-soft" data-pin="remove" data-press>Remove</button>` : ''}
         <button class="btn btn-soft" data-pin="set" data-press>${icon(state.hasPin ? 'lock' : 'lock-open')} ${state.hasPin ? 'Change PIN' : 'Set a PIN'}</button>
       </div>

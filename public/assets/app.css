@@ -656,6 +656,7 @@ input { -webkit-user-select: text; user-select: text; }
 .setting-text { flex: 1; }
 .setting-title { font-size: 20px; font-weight: 800; }
 .setting .btn-soft { background: var(--surface); }
+.setting-actions { display: flex; gap: 10px; }
 .setting-sub { font-size: 15px; font-weight: 650; color: var(--muted); margin-top: 2px; }
 
 .hint { font-size: 16px; font-weight: 650; color: var(--muted); margin: -12px 0 0; }
@@ -734,6 +735,96 @@ input { -webkit-user-select: text; user-select: text; }
   .lane { min-width: min(320px, calc(100vw - 48px)); }
   .sheet { width: calc(100vw - 20px); height: calc(100vh - 40px); border-radius: 28px; }
   .sheet-view, .sheet-tabs { padding-left: 18px; padding-right: 18px; }
+}
+
+/* ---------------------------------------------------------------- phones
+   Management screens go full-screen, controls stack under their labels, and
+   nothing needs sideways scrolling. */
+@media (max-width: 600px), (max-height: 500px) {
+  .sheet {
+    left: 0; top: 0; width: 100%; height: 100%;
+    height: 100dvh;
+    transform: none;
+    border-radius: 0;
+    animation: sheet-up-in .45s var(--ease-out) both;
+  }
+  .sheet.is-closing { animation: sheet-up-out .28s var(--ease-out) forwards; }
+  @keyframes sheet-up-in { from { opacity: 0; transform: translateY(48px); } }
+  @keyframes sheet-up-out { to { opacity: 0; transform: translateY(32px); } }
+
+  .sheet-head {
+    padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) 8px max(18px, env(safe-area-inset-left));
+  }
+  .sheet-head h2 { font-size: 26px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sheet-head .icon-btn { width: 48px; height: 48px; flex: none; }
+
+  .sheet-tabs { padding: 0 16px 8px; }
+  .sheet-tabs .segmented { display: flex; width: 100%; }
+  .sheet-tabs .segmented button { flex: 1; justify-content: center; padding: 0 6px; gap: 6px; font-size: 16px; min-width: 0; }
+  .sheet-tabs .segmented .icon { display: none; }
+  .sheet-tabs .segmented button, .setting .segmented button { white-space: nowrap; }
+
+  .sheet-view {
+    --pad-b: calc(18px + env(safe-area-inset-bottom));
+    padding: 8px 16px var(--pad-b);
+    gap: 22px;
+  }
+  .sheet-foot {
+    bottom: calc(-1 * var(--pad-b));
+    margin: auto -16px calc(-1 * var(--pad-b));
+    padding: 18px 16px var(--pad-b);
+  }
+  .sheet-foot .btn { flex: 1; padding: 0 16px; }
+  .sheet-foot .spacer { display: none; }
+
+  /* lists */
+  .row { padding: 8px 4px 8px 10px; gap: 8px; }
+  .row-main { gap: 12px; }
+  .row-title {
+    font-size: 18px; white-space: normal;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+  }
+  .row-sub { font-size: 14px; }
+  .row-avatar { width: 44px; height: 44px; font-size: 20px; }
+  .row-icon { width: 42px; height: 42px; }
+  .row-actions .icon-btn { width: 44px; height: 44px; }
+
+  /* settings: label on top, control full-width below */
+  .setting { flex-direction: column; align-items: stretch; gap: 14px; padding: 16px; }
+  .setting:has(> .toggle) { flex-direction: row; align-items: center; }
+  .setting .segmented { display: flex; width: 100%; }
+  .setting .segmented button { flex: 1; justify-content: center; padding: 0 6px; gap: 6px; font-size: 16px; min-width: 0; }
+  .setting .segmented .icon { width: 18px; height: 18px; }
+  .setting-actions { display: flex; gap: 10px; }
+  .setting-actions .btn { flex: 1; padding: 0 14px; }
+
+  /* forms */
+  .text-input { font-size: 20px; min-height: 56px; }
+  .swatches { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; justify-items: center; }
+  .swatch { width: 100%; max-width: 56px; height: auto; aspect-ratio: 1; }
+  .choice-grid { grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .choice { min-height: 80px; flex-direction: row; justify-content: flex-start; padding: 0 16px; gap: 12px; font-size: 17px; }
+  .chips:has(.chip-day) { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+  .chip-day { min-width: 0; padding: 0; font-size: 15px; height: 48px; }
+  .field > .segmented { display: flex; width: 100%; align-self: stretch !important; }
+  .field > .segmented button { flex: 1; justify-content: center; padding: 0 4px; font-size: 15px; }
+  .chip { min-height: 48px; padding: 0 16px; font-size: 17px; }
+  .icon-grid { grid-template-columns: repeat(auto-fill, minmax(52px, 1fr)); gap: 6px; }
+  .field-head { flex-wrap: wrap; row-gap: 4px; }
+  .icon-filter-note { order: 3; flex-basis: 100%; }
+
+  .pinpad { width: min(380px, calc(100vw - 24px)); padding: 26px 20px 22px; }
+  .pin-keys button { height: 66px; }
+}
+
+@media (max-height: 500px) {
+  .sheet-foot { padding-top: 10px; padding-bottom: calc(10px + env(safe-area-inset-bottom)); }
+  .sheet-foot .btn { min-height: 48px; }
+  .sheet-tabs { padding-bottom: 4px; }
+}
+
+@media (max-width: 400px) {
+  .setting .segmented .icon { display: none; }
 }
 
 @media (max-width: 520px) {
